@@ -52,10 +52,16 @@ test('需要种子的 state 都用 seed?.x ?? 默认值 形式', async () => {
   assert.deepEqual(missing, [], '这些 state 没走 seed 注入：' + missing.join(', '));
 });
 
-test('弹框 state 不接受 seed（必须由交互产生）', async () => {
+test('弹框 state 不走 seed 表，只允许 globalThis 预览注入', async () => {
   const src = await read('lib/client.js');
-  assert.ok(/const \[modalItem, setModalItem\] = useState\(null\)/.test(src), 'modalItem 应固定从 null 开始');
+  // modalItem 可以由预览注入（globalThis.SEED_MODAL），但绝不能出现在 seed 表里——
+  // 真机上它必须由点击产生，否则会莫名弹出弹框
+  assert.ok(/const \[modalItem, setModalItem\] = useState\(\(\) => globalThis\.SEED_MODAL/.test(src), 'modalItem 应从 globalThis 预览注入');
+  assert.ok(!/seed\?\.modalItem/.test(src), 'modalItem 不该从 seed props 取');
   assert.ok(/const \[modalOrigin, setModalOrigin\] = useState\(null\)/.test(src), 'modalOrigin 应固定从 null 开始');
+
+  const panel = await read('test/panel.mjs');
+  assert.ok(/SEED_MODAL/.test(panel), 'panel.mjs 应只在预览时注入 SEED_MODAL');
 });
 
 test('预览垫片不依赖 hook 总数（useState 与其它 hook 解耦）', async () => {

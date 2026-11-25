@@ -215,6 +215,21 @@ function render(node) {
 }
 
 globalThis.SEED_ANNOT = SEED.anno || undefined;
+// 弹框预览：把某条塞进 modalItem（CardModal 才会渲染）
+// 弹框预览的正文与批注（静态页面没有服务端，拿不到 /doc 与 /annotations）
+globalThis.SEED_MODAL_MD = MODE === 'modal'
+  ? '把一张彩色风景照，压成只有纸和墨两个颜色，反而比原来更耐看。\n\n这期讲的是半调网屏：照片不再靠千万种颜色过渡，而是靠一张固定网格上的小圆点说话。亮的地方点小到几乎没有，暗的地方点大到连成片。'
+  : undefined;
+globalThis.SEED_MODAL_ANNOTS = MODE === 'modal'
+  ? [
+      { id: 'a1', quote: '压成只有纸和墨两个颜色', note: '这句是题眼：减法比加法难。整期的取舍都围绕它。' },
+      { id: 'a2', quote: '靠一张固定网格上的小圆点说话', note: '' },
+      { id: 'a3', quote: '旧版的一句引言，正文改过了', note: '留个记录', orphaned: true },
+    ]
+  : undefined;
+globalThis.SEED_MODAL = MODE === 'modal'
+  ? (SEED.items || []).find((x) => x.slug === SEED.active) || (SEED.items || [])[0] || null
+  : undefined;
 Mini.__hookIndex = 0;
 Mini.__stateIndex = 0;
 const tree = Main({ seed: SEED });
@@ -256,6 +271,7 @@ if (process.argv.includes('--all')) {
     ['jobs', 'light', '任务弹层'],
     ['confirm', 'light', '确认框'],
     ['gallery', 'light', '画廊'],
+    ['modal', 'light', '卡片弹框'],
   ];
   const rows = [];
   for (const [mode, theme, label] of STATES) {
