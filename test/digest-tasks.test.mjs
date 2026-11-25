@@ -55,11 +55,15 @@ test('批次字符预算：单批超预算条目滑到下一批', async (t) => {
 
 test('单飞行锁：已有未完结任务时拒绝创建', async (t) => {
   const root = await setup(t);
-  let gate = () => new Promise((r) => setTimeout(r, 50));
-  const dts = createDigestTasks({ root, executor: async () => { await gate(); return {}; } });
+  // 门控：任务真正跑起来（执行器已进入）之后再断言锁生效，不靠 10ms 定时器赌时序
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  let entered = false;
+  const dts = createDigestTasks({ root, executor: async () => { entered = true; await gate; return {}; } });
   const p = dts.create({ scopeSnapshot: { slugs: slugsOf(3) } }).then((task) => dts.run(task.taskId));
-  await new Promise((r) => setTimeout(r, 10));
+  await waitFor(() => entered);
   await assert.rejects(() => dts.create({ scopeSnapshot: { slugs: slugsOf(2) } }), /单飞行锁/);
+  release();
   await p;
 });
 
@@ -96,13 +100,37 @@ test('失败批不连坐：其余批继续，终态 failed，可 retryBatch 补�
   assert.equal(fin2.batches.every((b) => b.state === 'done'), true);
 });
 
+/** 轮询等待条件成立（用于替代墙钟 sleep，避免并发负载下定时器滑动导致偶发失败）。 */
+async function waitFor(cond, timeoutMs = 2000) {
+  const at = Date.now();
+  while (Date.now() - at < timeoutMs) {
+    if (cond()) return true;
+    await new Promise((r) => setTimeout(r, 5));
+  }
+  throw new Error('waitFor 超时');
+}
+
 test('取消：协作式在批间生效，终态 cancelled', async (t) => {
   const root = await setup(t);
-  const dts = createDigestTasks({ root, executor: async () => { await new Promise((r) => setTimeout(r, 20)); return {}; } });
+  // 门控式执行器：第一批卡住直到测试放行。
+  // 这样「取消发生在第一批执行中」是确定事件，不再依赖 30ms 定时器跑赢 80ms 的执行时间
+  // （并发跑全量时定时器会滑到任务完成之后，曾导致 12 次里 3 次误报）。
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  let entered = 0;
+  const dts = createDigestTasks({
+    root,
+    executor: async () => {
+      entered += 1;
+      if (entered === 1) await gate;
+      return {};
+    },
+  });
   const task = await dts.create({ scopeSnapshot: { slugs: slugsOf(4) }, batchSize: 1 });
   const p = dts.run(task.taskId);
-  await new Promise((r) => setTimeout(r, 30));
+  await waitFor(() => entered > 0);
   await dts.cancel(task.taskId);
+  release();
   const fin = await p;
   assert.equal(fin.status, 'cancelled');
   const onDisk = JSON.parse(await readFile(join(root, 'tasks', task.taskId + '.json'), 'utf8'));

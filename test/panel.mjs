@@ -48,6 +48,11 @@ const Mini = {
     if (SEED && i === 27 && SEED.openSettings) return [true, () => {}];
     // Reader 的标注三连（annotCount / annotOpen / annotItems）——按「当前组件内序号」喂，Reader 每次渲染都从 1 重数
 
+    // 预览 confirm 态：useConfirm 的 state 初值是 null，这里替换成打开态（resolve 用空函数）
+    if (SEED && SEED.confirm && init === null && !Mini.__confirmSeeded) {
+      Mini.__confirmSeeded = true;
+      return [SEED.confirm, () => {}];
+    }
     const v = typeof init === 'function' ? init() : init;
     return [v, () => {}];
   },
@@ -95,6 +100,7 @@ const SEED = {
   openSettings: MODE === 'settings',
   toast: MODE === 'toast' ? { title: '已收藏 · 用 Codex 优化网速狂飙 900Mbps…' } : null,
   listMode: MODE === 'day' ? 'day' : 'list',
+  confirm: MODE === 'confirm' ? { title: '删除《两个颜色，把照片印成海报》？', body: '本地图片会一起删掉。这篇已同步到 Obsidian，那边也会一起撤下。', okText: '删除', danger: true } : null,
   anno: MODE === 'annot' ? [
     { id: 'a1', quote: '把一张彩色风景照，压成只有纸和墨两个颜色', note: '这句话是整篇的题眼：减法比加法难。', orphaned: false },
     { id: 'a2', quote: '靠一张固定网格上的小圆点说话', note: '', orphaned: false },
@@ -263,6 +269,7 @@ if (process.argv.includes('--all')) {
     ['empty', 'light', '空库'],
     ['settings', 'light', '设置'],
     ['jobs', 'light', '任务弹层'],
+    ['confirm', 'light', '确认框'],
   ];
   const rows = [];
   for (const [mode, theme, label] of STATES) {
