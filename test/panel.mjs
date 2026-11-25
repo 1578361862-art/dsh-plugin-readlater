@@ -72,7 +72,7 @@ const SEED = {
   ],
   jobStats: { running: 1, queued: 1, done: 0 },
   openJobs: MODE === 'jobs',
-  selMode: BATCH || MODE === 'sel',
+  selMode: BATCH || MODE === 'sel' || MODE === 'gallery-sel',
   settings: {
     video: true,
     vault: '/Users/yee/Library/Mobile Documents/iCloud~md~obsidian/Documents/Obs_Yee',
@@ -83,7 +83,7 @@ const SEED = {
   },
   openSettings: MODE === 'settings',
   toast: MODE === 'toast' ? { title: '已收藏 · 用 Codex 优化网速狂飙 900Mbps…' } : null,
-  listMode: MODE === 'day' ? 'day' : MODE === 'gallery' ? 'gallery' : 'list',
+  listMode: MODE === 'day' ? 'day' : MODE === 'gallery' || MODE === 'gallery-sel' ? 'gallery' : 'list',
   confirm: MODE === 'confirm' ? { title: '删除《两个颜色，把照片印成海报》？', body: '本地图片会一起删掉。这篇已同步到 Obsidian，那边也会一起撤下。', okText: '删除', danger: true } : null,
   anno: MODE === 'annot' ? [
     { id: 'a1', quote: '把一张彩色风景照，压成只有纸和墨两个颜色', note: '这句话是整篇的题眼：减法比加法难。', orphaned: false },
@@ -192,6 +192,21 @@ function render(node) {
     return render(type(props));
   }
 
+  // 真实 React 用 dangerouslySetInnerHTML 注入原始 HTML（弹框正文就是这条路），
+  // 垫片必须同样处理，否则预览里正文永远是空的
+  if (props.dangerouslySetInnerHTML && typeof props.dangerouslySetInnerHTML.__html === 'string') {
+    const { dangerouslySetInnerHTML: _skip, ...rest } = props;
+    const attrs0 = [];
+    for (const [k, v] of Object.entries(rest)) {
+      if (k === 'children' || v === undefined || v === null) continue;
+      if (k === 'style' && typeof v === 'object') { attrs0.push('style="' + esc(styleOf(v)) + '"'); continue; }
+      if (k === 'className') { attrs0.push('class="' + esc(v) + '"'); continue; }
+      if (typeof v === 'function' || typeof v === 'boolean' || k === 'ref') continue;
+      attrs0.push(k + '="' + esc(v) + '"');
+    }
+    const a0 = attrs0.length ? ' ' + attrs0.join(' ') : '';
+    return '<' + type + a0 + '>' + props.dangerouslySetInnerHTML.__html + '</' + type + '>';
+  }
   const attrs = [];
   let children = props.children;
   for (const [k, v] of Object.entries(props)) {
@@ -217,8 +232,15 @@ function render(node) {
 globalThis.SEED_ANNOT = SEED.anno || undefined;
 // 弹框预览：把某条塞进 modalItem（CardModal 才会渲染）
 // 弹框预览的正文与批注（静态页面没有服务端，拿不到 /doc 与 /annotations）
-globalThis.SEED_MODAL_MD = MODE === 'modal'
-  ? '把一张彩色风景照，压成只有纸和墨两个颜色，反而比原来更耐看。\n\n这期讲的是半调网屏：照片不再靠千万种颜色过渡，而是靠一张固定网格上的小圆点说话。亮的地方点小到几乎没有，暗的地方点大到连成片。'
+// 弹框预览的正文：用服务端渲染后的 HTML 形态（含高亮 mark 与上标序号）
+globalThis.SEED_MODAL_HTML = MODE === 'modal'
+  ? [
+      '<p>把一张彩色风景照，压成只有<mark data-annot="a1">纸和墨两个颜色<span class="rl-msup">1</span></mark>，反而比原来更耐看。</p>',
+      '<p>这期讲的是半调网屏：照片不再靠千万种颜色过渡，而是靠一张<mark data-annot="a2">固定网格上的小圆点</mark>说话。亮的地方点小到几乎没有，暗的地方点大到连成片。</p>',
+      '<h2>四张对比图</h2>',
+      '<p>下面是这周的实测记录，包括失败的那几次。</p>',
+      '<ul><li>压图前先转灰度，避免颜色抖动</li><li>网点角度 45°，肉眼看最舒服</li></ul>',
+    ].join('')
   : undefined;
 globalThis.SEED_MODAL_ANNOTS = MODE === 'modal'
   ? [
@@ -272,6 +294,7 @@ if (process.argv.includes('--all')) {
     ['confirm', 'light', '确认框'],
     ['gallery', 'light', '画廊'],
     ['modal', 'light', '卡片弹框'],
+    ['gallery-sel', 'light', '画廊 · 选择'],
   ];
   const rows = [];
   for (const [mode, theme, label] of STATES) {
