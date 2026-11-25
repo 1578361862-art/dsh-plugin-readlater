@@ -1,0 +1,93 @@
+{
+  "projectId": "233e92db-a662-4093-871e-2d0f959f4209",
+  "productVersionId": "v1.1",
+  "generatedAt": "2026-11-22T09:10:43.648Z",
+  "pages": [
+    {
+      "slug": "panel-v4",
+      "title": "首页 · 瀑布流（无标题，顶栏三栏，四列墙）",
+      "file": "design/pages/panel-v4.html",
+      "order": 1,
+      "hash": "d15a5561a2108d14dc8752692f28b21ebe77a6593d1843cac219a87de1586c67",
+      "views": [
+        "grid",
+        "list"
+      ],
+      "palettes": [
+        "light",
+        "dark",
+        "white",
+        "ink"
+      ],
+      "defaultView": "grid"
+    },
+    {
+      "slug": "panel-v4-card",
+      "title": "卡片弹框（点卡片后的居中详情）",
+      "file": "design/pages/panel-v4-card.html",
+      "order": 2,
+      "hash": "6bc92aa5553753ceb646634c4556923ae9b3b148cef9feb32f4da80a9f60aa7b"
+    },
+    {
+      "slug": "proto",
+      "title": "可交互原型（滚动渐入 / 吸顶 / 卡片弹框）",
+      "file": "design/pages/proto.html",
+      "order": 3,
+      "hash": "09b20d1158030ffc8ad2ccb1410538742b0ba41a2f4e01c5078e832f23462aef",
+      "interactive": true
+    }
+  ],
+  "tokens": {
+    "file": "design/tokens.css",
+    "hash": "544f12404527f2fc8f5247aad43ece4348c294cc37b78092cb7747acfaec1b01"
+  },
+  "states": [
+    "ok",
+    "mark",
+    "select",
+    "annot",
+    "drift",
+    "empty",
+    "loading",
+    "login",
+    "error"
+  ],
+  "previews": [
+    {
+      "file": "design/previews/grid-light.png"
+    },
+    {
+      "file": "design/previews/grid-card.png"
+    },
+    {
+      "file": "design/previews/proto-light.png"
+    },
+    {
+      "file": "design/previews/proto-opening.png"
+    },
+    {
+      "file": "design/previews/proto-modal.png"
+    },
+    {
+      "file": "design/previews/grid-white.png"
+    },
+    {
+      "file": "design/previews/grid-ink.png"
+    },
+    {
+      "file": "design/previews/ok-light.png"
+    },
+    {
+      "file": "design/previews/mark-light.png"
+    },
+    {
+      "file": "design/previews/annot-light.png"
+    },
+    {
+      "file": "design/previews/login-light.png"
+    },
+    {
+      "file": "design/previews/ok-dark.png"
+    }
+  ]
+}

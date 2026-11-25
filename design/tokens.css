@@ -1,0 +1,151 @@
+/* ─────────────────────────────────────────────────────────────
+   稍后阅读 · 设计令牌 v1.1
+   三层：纸 / 墨 / 信号色 → 排版 → 组件几何。
+   只在这里定值；pages/*.html 在项目里按 hash 托管，引不到相对路径，
+   所以页面内联了一份同样的副本（见 panel-v4.html 顶部注释），改这里记得同步。
+   每个「墨」都标了实测对比度（WCAG 2.1，sRGB）。
+   ───────────────────────────────────────────────────────────── */
+
+:root{
+  /* 1. 纸：四层，从外到内 */
+  --paper:#faf6ee;          /* 面板底 */
+  --card:#fffcf6;           /* 纸面、输入框、弹层 */
+  --paper-2:#f1eadc;        /* 阅读区底、图版占位 */
+  --paper-3:#f5eee2;        /* 悬停、选中、提示条 */
+
+  /* 2. 墨：主 / 次 / 弱 / 正文 */
+  --ink:#1b1813;            /* 16.4:1 on paper */
+  --ink-soft:#4b453a;       /* 8.8:1  */
+  --ink-faint:#6a6153;      /* 5.7:1  —— v1.1 起由 #7f7666(4.2:1) 提深 */
+  --body-ink:#3f3a32;       /* 11.0:1 on card，正文不用纯黑 */
+
+  /* 3. 线：发丝线 / 署名线 */
+  --line:rgba(27,24,19,.14);
+  --ghost-line:rgba(27,24,19,.08);
+  --rule:rgba(27,24,19,.62);
+
+  /* 4. 信号色：全站唯一的彩色，危险、登录提醒、当前项都用它 */
+  --signal:#a8452f;         /* 5.5:1 on paper */
+  --on-signal:#fffcf6;      /* 5.9:1 on signal */
+
+  /* 5. 标注：单色高亮 + 批注记号 */
+  --hl:#f4e7d4;             /* 正文 9.3:1 on hl */
+  --hl-edge:rgba(168,69,47,.18);
+
+  /* 6. 阴影：只给浮层，卡片不用 */
+  --shadow-pop:0 12px 28px -12px rgba(0,0,0,.45);
+  --shadow-modal:0 24px 60px -20px rgba(0,0,0,.55);
+
+  /* 7. 字体 */
+  --serif:"LiSong Pro","Apple LiSung","Songti SC","Source Han Serif SC",Georgia,serif;
+  --ui:-apple-system,"SF Pro Text","PingFang SC",sans-serif;
+  --mono:"SF Mono","JetBrains Mono",ui-monospace,Menlo,monospace;
+
+  /* 8. 字号阶梯：34 / 24 / 19 / 18 / 13 / 12 / 11 */
+  --fs-display:2.125rem;    /* 34 刊头 */
+  --fs-xl:1.5rem;           /* 24 确认框标题 */
+  --fs-lg:1.1875rem;        /* 19 纸面小标题 */
+  --fs-read:1.125rem;       /* 18 阅读正文 */
+  --fs-md:.8125rem;         /* 13 控件、按钮 */
+  --fs-sm:.75rem;           /* 12 元信息 */
+  --fs-xs:.6875rem;         /* 11 标签、mono */
+
+  /* 9. 阅读排版 */
+  --lh-read:1.9;
+  --ls-read:.02em;
+  --measure:32rem;          /* 约 30–32 汉字一行 */
+
+  /* 10. 间距（4 的倍数，6/22 为半档） */
+  --sp-1:4px; --sp-2:6px; --sp-3:8px; --sp-4:12px;
+  --sp-5:16px; --sp-6:22px; --sp-7:28px; --sp-8:34px;
+
+  /* 11. 组件几何 */
+  --r:8px;
+  --r-card:12px;
+  --r-pill:999px;
+  --ctl:34px;               /* 主控件 */
+  --ctl-sm:26px;            /* 工具条控件 */
+  --ctl-xs:22px;            /* 标签、行内 */
+  --list-w:320px;           /* 1280 宽：列表 320 + 阅读 728，正文仍放得下 32rem */
+
+  /* 12. 动效：只动 opacity / transform */
+  --fast:.15s;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+
+[data-theme=dark]{
+  --paper:#151517;          /* 跟随宿主 --dsw-alias-bg-base */
+  --card:#232324;
+  --paper-2:#1b1c1e;
+  --paper-3:#2c2c2e;
+
+  --ink:#f9fafb;            /* 17.5:1 */
+  --ink-soft:#cfd3d6;       /* 12.1:1 */
+  --ink-faint:#9aa0a8;      /* 6.9:1 on paper，6.0:1 on card —— v1.1 起由 #81858c 提亮 */
+  --body-ink:#d8dce0;       /* 11.4:1 */
+
+  --line:rgba(255,255,255,.07);
+  --ghost-line:rgba(255,255,255,.04);
+  --rule:rgba(255,255,255,.12);
+
+  --signal:#ff6363;         /* 6.3:1 on paper */
+  --on-signal:#151517;      /* 6.6:1 on signal */
+
+  --hl:#473d2e;             /* 正文 7.7:1 on hl */
+  --hl-edge:rgba(214,166,88,.26);
+
+  --shadow-pop:0 12px 28px -12px rgba(0,0,0,.6);
+  --shadow-modal:0 24px 60px -20px rgba(0,0,0,.7);
+}
+
+/* 焦点：除输入区外，一切可聚焦元素都要看得见 */
+:where(button,[tabindex],a):focus-visible{
+  outline:2px solid var(--signal);
+  outline-offset:2px;
+  border-radius:4px;
+}
+
+/* 文本输入区：只靠光标提示，不画边框、不加光晕（v1.1 硬约束）。
+   复选框 / 单选框不在此列——它们没有光标，必须留焦点环。 */
+:where(input:not([type=checkbox]):not([type=radio]),textarea){outline:none}
+
+/* 动效降级 */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001s !important;animation-iteration-count:1 !important;transition-duration:.001s !important}
+}
+/* ── 配色 B：纯白单色（参考页 refero.design / Dul Zorigoo） ── */
+[data-theme=white]{
+  --paper:#ffffff; --card:#ffffff; --paper-2:#f7f7f6; --paper-3:#f1f1f0;
+  --ink:#202020;            /* 16.3:1 */
+  --ink-soft:#4a4a4a;       /* 8.9:1  */
+  --ink-faint:#6f6f6f;      /* 5.0:1  */
+  --body-ink:#2a2a2a;
+  --line:rgba(20,20,20,.10); --ghost-line:rgba(20,20,20,.06); --rule:rgba(20,20,20,.52);
+  --signal:#a8452f; --on-signal:#ffffff;
+  --hl:#efece7; --hl-edge:rgba(20,20,20,.10);
+  --shadow-pop:0 12px 28px -14px rgba(0,0,0,.18);
+  --shadow-modal:0 24px 60px -24px rgba(0,0,0,.22);
+}
+
+/* ── 配色 C：墨黑画廊（封面最跳、夜里最安静） ─────────────── */
+[data-theme=ink]{
+  --paper:#141416; --card:#1c1c1f; --paper-2:#18181a; --paper-3:#232327;
+  --ink:#f2f2f3;            /* 16.5:1 */
+  --ink-soft:#c9c9cd;       /* 11.1:1 */
+  --ink-faint:#94959b;      /* 6.2:1  */
+  --body-ink:#dcdce0;
+  --line:rgba(255,255,255,.08); --ghost-line:rgba(255,255,255,.05); --rule:rgba(255,255,255,.14);
+  --signal:#ff6b6b; --on-signal:#141416;
+  --hl:#3a352c; --hl-edge:rgba(214,166,88,.22);
+  --shadow-pop:0 12px 28px -12px rgba(0,0,0,.6);
+  --shadow-modal:0 24px 60px -20px rgba(0,0,0,.7);
+}
+
+/* ── 画廊几何 ─────────────────────────────────────────────── */
+:root{
+  --tile-r:4px;
+  --tile-gap:18px;
+  --grid-cols:4;            /* 容器 ≥1180 四列，否则三列 */
+  --tile-title:13px;
+  --tile-meta:10.5px;
+}

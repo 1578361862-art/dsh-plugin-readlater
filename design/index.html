@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>稍后阅读 v1.1 · 设计板</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+body{margin:0;background:var(--paper);color:var(--ink-soft);font:13px/1.7 var(--ui);padding:40px 44px 64px}
+.wrap{max-width:900px;margin:0 auto}
+h1{margin:0 0 6px;font-family:var(--serif);font-weight:500;font-size:34px;letter-spacing:-.018em;color:var(--ink)}
+.lede{margin:0 0 26px;color:var(--ink-faint);max-width:52em}
+h2{margin:32px 0 10px;font-size:16px;font-weight:500;color:var(--ink);border-top:1px solid var(--rule);padding-top:14px}
+table{width:100%;border-collapse:collapse;margin:0 0 8px;font-size:12px}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--ink-faint);font-weight:500;font-size:11px;letter-spacing:.04em}
+td b{color:var(--ink);font-weight:500}
+a{color:var(--signal);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--signal) 35%,transparent)}
+code{font-family:var(--mono);font-size:11px;background:var(--paper-3);padding:1px 5px;border-radius:4px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--line);vertical-align:-3px;margin-right:6px}
+.states{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 0}
+.states a{border:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:var(--r-pill);padding:5px 12px;color:var(--ink-soft);font-size:12px}
+.states a:hover{background:var(--paper-3)}
+.note{margin:10px 0 0;color:var(--ink-faint);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>稍后阅读 · 版面稿 v4</h1>
+  <p class="lede">v1.1 的页面设计。<b>默认打开就是一面瀑布流画廊</b>：去掉标题，顶栏按 Project Studio 的三栏配置（粘贴+收藏 / 搜索+筛选 / 选择+视图+设置），下方直接是墙；点一张卡片，<b>居中弹出卡片详情</b>，不再从右侧抽抽屉。配色仍有三套可切（纸 / 白 / 墨）——<b>定稿取纸 A（暖纸，日夜两套）</b>，白 / 墨留在 `tokens.css` 里做备选，要换只改令牌。</p>
+
+  <h2>页面清单</h2>
+  <table>
+    <tr><th>页面</th><th>文件</th><th>目的</th><th>关键操作</th><th>需求条目</th></tr>
+    <tr>
+      <td><b>面板 · 列表视图</b><br>（左栏列表 + 右纸面）</td>
+      <td><code>pages/panel-v4.html</code></td>
+      <td>左栏收藏列表 + 右侧纸面阅读；一屏内完成收藏、筛、选、读、标</td>
+      <td>粘贴收藏、筛选下拉、进入选择、选中高亮、写批注、阅读设置</td>
+      <td>A3 A4 A6 B1 B2 B4 B5 C</td>
+    </tr>
+    <tr>
+      <td><b>首页 · 瀑布流</b><br>（默认）</td>
+      <td><code>pages/panel-v4.html</code></td>
+      <td>无标题顶栏 + 四列瀑布流，收藏库直接铺开</td>
+      <td>粘贴收藏、搜索、筛选、点卡片、切列表</td>
+      <td>C 视觉重做 / 浏览效率</td>
+    </tr>
+    <tr>
+      <td><b>可交互原型</b><br>（滚动 / 点开都是真的）</td>
+      <td><code>pages/proto.html</code></td>
+      <td>18 张卡片的瀑布流：滚动渐入、顶栏吸顶、点卡片弹框</td>
+      <td>滚动、悬停、点卡片、Esc 关闭</td>
+      <td>动效 / 手感验收</td>
+    </tr>
+    <tr>
+      <td><b>卡片弹框</b><br>（点卡片之后）</td>
+      <td><code>pages/panel-v4-card.html</code></td>
+      <td>居中弹框：封面 + 站点·时间 + 标题 + 元信息 + 标签 + 正文 + 操作</td>
+      <td>读、编辑（左）、同步到 Obsidian（右下）；× / 点遮罩关闭</td>
+      <td>B1 B2 B3 / 详情</td>
+    </tr>
+  </table>
+  <p class="note" style="margin:2px 0 6px"><b>视图与配色</b></p>
+  <div class="states">
+    <a href="pages/panel-v4.html">首页 · 瀑布流</a>
+    <a href="pages/panel-v4-card.html">卡片弹框</a>
+    <a href="pages/proto.html" style="border-color:var(--signal);color:var(--signal)">可交互原型 ↗</a>
+    <a href="pages/panel-v4.html?palette=white">白 · 参考页</a>
+    <a href="pages/panel-v4.html?palette=ink">墨 · 画廊优先</a>
+    <a href="pages/panel-v4.html?view=list">列表（纸）</a>
+    <a href="pages/panel-v4.html?view=list&amp;palette=dark">列表（夜）</a>
+    <a href="pages/panel-v4.html?state=empty">空</a>
+    <a href="pages/panel-v4.html?state=loading">读入</a>
+  </div>
+  <p class="note" style="margin:14px 0 6px"><b>状态</b>（都在列表视图里看）</p>
+  <div class="states">
+    <a href="pages/panel-v4.html?view=list&amp;state=ok">阅读</a>
+    <a href="pages/panel-v4.html?view=list&amp;state=mark">选中</a>
+    <a href="pages/panel-v4.html?view=list&amp;state=select">选择</a>
+    <a href="pages/panel-v4.html?view=list&amp;state=annot">标注</a>
+    <a href="pages/panel-v4.html?view=list&amp;state=drift">错位</a>
+    <a href="pages/panel-v4.html?view=list&amp;state=login">登录墙</a>
+    <a href="pages/panel-v4.html?view=list&amp;state=error">失败</a>
+  </div>
+  <p class="note">两个浮层不进状态参数：右上角齿轮是<b>设置</b>（缓存视频、数据目录、Obsidian 路径），阅读区「⋯」是<b>阅读设置</b>（同步到 Obsidian / 撤销同步 / 重新解析 / 删除）。页面是 1280×900 窗口模拟，左下角切状态与日夜。</p>
+
+  <h2>三层令牌摘要</h2>
+  <table>
+    <tr><th>层</th><th>日版</th><th>夜版</th><th>用途</th></tr>
+    <tr><td>纸</td><td><span class="sw" style="background:#faf6ee"></span>#faf6ee</td><td><span class="sw" style="background:#151517"></span>#151517</td><td>面板底，夜版跟随宿主</td></tr>
+    <tr><td>卡 / 纸面</td><td><span class="sw" style="background:#fffcf6"></span>#fffcf6</td><td><span class="sw" style="background:#232324"></span>#232324</td><td>阅读纸、输入框、弹层</td></tr>
+    <tr><td>墨（主）</td><td><span class="sw" style="background:#1b1813"></span>#1b1813</td><td><span class="sw" style="background:#f9fafb"></span>#f9fafb</td><td>标题、列表标题</td></tr>
+    <tr><td>墨（弱）</td><td><span class="sw" style="background:#6a6153"></span>#6a6153 · 5.7:1</td><td><span class="sw" style="background:#9aa0a8"></span>#9aa0a8 · 6.9:1</td><td>元信息、说明（v1.1 提深 / 提亮）</td></tr>
+    <tr><td>信号色</td><td><span class="sw" style="background:#a8452f"></span>#a8452f</td><td><span class="sw" style="background:#ff6363"></span>#ff6363</td><td>全站唯一彩色：危险、登录、当前项</td></tr>
+    <tr><td>高亮</td><td><span class="sw" style="background:#f4e7d4"></span>#f4e7d4</td><td><span class="sw" style="background:#473d2e"></span>#473d2e</td><td>单色高亮底；正文 9.3:1 / 7.7:1</td></tr>
+  </table>
+
+  <h2>相对 panel-v3 的改动</h2>
+  <table>
+    <tr><th>#</th><th>v3</th><th>v4</th><th>原因</th></tr>
+    <tr><td>1</td><td>粘贴框聚焦画信号色边框 + 3px 光晕</td><td>不画框、不加光晕，只留光标</td><td>v1.1 硬约束：输入区无焦点框</td></tr>
+    <tr><td>2</td><td>日版弱墨 #7f7666（4.2:1）</td><td>#6a6153（5.7:1）</td><td>11px 也会被读到，低于 AA</td></tr>
+    <tr><td>3</td><td>阅读页内联弱墨 #81858c（4.2:1）</td><td>#9aa0a8（6.0:1）</td><td>夜版弱墨 ≥5:1 的验收口径</td></tr>
+    <tr><td>4</td><td>正文在纸面里满宽排版</td><td>居中 32rem（与真实阅读页一致）</td><td>版面稿要能代表真实 measure</td></tr>
+    <tr><td>5</td><td>阅读工具条只有编辑 / 同步 / ⋯</td><td>多一个「N 条标注」，有标注才出现</td><td>标注的入口，不占常驻版面</td></tr>
+    <tr><td>6</td><td>全局状态行承担所有提示</td><td>全局说全局，条目级提示进纸面顶部</td><td>同一句提示只说一次</td></tr>
+    <tr><td>7</td><td>列表 322px</td><td>320px</td><td>搜索 + 筛选 + 选择要挤在同一行</td></tr>
+    <tr><td>8</td><td>无封面时只有 ◍ / ▶ 两种字形</td><td>按平台给字形：◍ ▤ ♪ 知</td><td>四个站点要能一眼分开</td></tr>
+    <tr><td>9</td><td>删除 / 重解析走系统 confirm</td><td>应用内确认框，写明丢什么</td><td>B4 要求把「高亮与批注会一起丢失」写进框里</td></tr>
+    <tr><td>10</td><td>任务弹层只有运行 / 排队 / 完成</td><td>增加「等待登录」「登录态已清除」</td><td>知乎一次性登录的状态要看得见</td></tr>
+    <tr><td>11</td><td>四档筛选平铺一整行 chips</td><td>收进「全部 ▾」下拉，与搜索同一行</td><td>筛选是低频动作，不该常驻占一行</td></tr>
+    <tr><td>12</td><td>「缓存视频」复选框在粘贴行</td><td>进设置，成为默认开关</td><td>粘贴行只留输入与收藏</td></tr>
+    <tr><td>13</td><td>「同步到 Obsidian」在阅读工具条</td><td>收进「⋯ 阅读设置」</td><td>工具条只留 标注 / 编辑 / 设置</td></tr>
+    <tr><td>14</td><td>悬停卡片才浮出复选框</td><td>搜索旁「选择」进选择模式，再点卡片</td><td>批量是低频动作，默认不露勾选框</td></tr>
+    <tr><td>15</td><td>只有列表一种浏览方式</td><td>新增画廊视图：四列瀑布流、封面比例 1:1–9:16、1px 内描边、无阴影</td><td>图文类收藏看封面比看标题快</td></tr>
+    <tr><td>16</td><td>阅读永远占右侧一半</td><td>画廊里点封面，阅读从右侧抽屉出来，Esc 回到墙</td><td>浏览时给墙最大面积，读时再让位</td></tr>
+    <tr><td>17</td><td>刊头右侧两行元信息（21 篇 · 21.6 MB / ~/Data/readlater）</td><td>收进设置，界面只剩标题、粘贴口、视图、设置</td><td>统计是偶尔看一眼的东西，不该占刊头</td></tr>
+    <tr><td>18</td><td>粘贴口单独占一行</td><td>并进刊头，与标题同一行上下居中</td><td>省 46px 竖向空间给内容</td></tr>
+    <tr><td>19</td><td>搜索框常驻 + 四档 chips 下拉</td><td>「搜索」按钮点开才出输入框；「全部 ▾」独立成按钮</td><td>工具行更短，搜索是低频动作</td></tr>
+    <tr><td>20</td><td>刊头「稍后阅读」标题</td><td>去掉</td><td>面板本来就在「稍后阅读」条目下，标题是重复</td></tr>
+    <tr><td>21</td><td>标题行 + 粘贴行两行</td><td>单行三栏：粘贴+收藏 / 搜索+筛选 / 选择+视图+设置，对齐 Project Studio 的 controls</td><td>跟用户现有工具同一套顶栏语法</td></tr>
+    <tr><td>22</td><td>点卡片 → 右侧阅读抽屉</td><td>居中卡片弹框：封面 + 标题 + 元信息 + 标签 + 正文 + 操作</td><td>从墙上挑一张，焦点落回这一张本身</td></tr>
+  </table>
+
+  <p class="note">配色是这一轮新加的试稿：纸（暖纸，日/夜）、白（冷白单色，最贴参考页）、墨（近黑，封面最跳）。三套共用同一份结构，只换令牌。</p>
+
+  <h2>验收对应</h2>
+  <table>
+    <tr><th>条目</th><th>在版面稿里看哪里</th></tr>
+    <tr><td>B1 / B2 高亮与批注</td><td>选中态：选区 + 高亮浮条；阅读态两处高亮；标注态打开批注浮层</td></tr>
+    <tr><td>B3 错位识别</td><td>错位态的纸面顶部提示条 + 标注列表第三组</td></tr>
+    <tr><td>B4 重解析提示</td><td>⋯ → 重新解析 → 确认框（文案含「2 条高亮与 1 条批注」）</td></tr>
+    <tr><td>A4 知乎登录墙</td><td>登录态纸面：一次性 profile 说明 + 登录一次 / 先跳过</td></tr>
+    <tr><td>A6 存量不退化</td><td>阅读态仍是微信公众号正文，列表仍只标「已同步 / 视频」</td></tr>
+    <tr><td>C 视觉重做</td><td>上方「相对 panel-v3 的改动」十四条；夜版切到夜间态</td></tr>
+  </table>
+  <p class="note">封面缩略图是示意数据；正文字样取自 v3 的真实样本。</p>
+</div>
+</body>
+</html>

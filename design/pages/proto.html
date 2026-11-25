@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>稍后阅读 · 可交互原型</title>
+<style>
+:root{
+  --paper:#faf6ee; --card:#fffcf6; --paper-2:#f1eadc; --paper-3:#f5eee2;
+  --ink:#1b1813; --ink-soft:#4b453a; --ink-faint:#6a6153; --body-ink:#3f3a32;
+  --line:rgba(27,24,19,.14); --rule:rgba(27,24,19,.62);
+  --signal:#a8452f; --on-signal:#fffcf6;
+  --serif:"LiSong Pro","Apple LiSung","Songti SC","Source Han Serif SC",Georgia,serif;
+  --ui:-apple-system,"SF Pro Text","PingFang SC",sans-serif;
+  --mono:"SF Mono","JetBrains Mono",ui-monospace,Menlo,monospace;
+  --r:8px; --r-card:14px; --ctl:34px; --ctl-sm:26px;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink-soft);font-family:var(--ui);-webkit-font-smoothing:antialiased}
+
+/* 顶栏：滚动后加深一道发丝线 */
+.head{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:center;gap:14px;
+  padding:15px 26px;background:color-mix(in srgb,var(--paper) 86%,transparent);
+  backdrop-filter:blur(10px);border-bottom:1px solid transparent;transition:border-color .2s var(--ease),box-shadow .2s var(--ease)}
+.head.scrolled{border-bottom-color:var(--line);box-shadow:0 6px 18px -16px rgba(0,0,0,.5)}
+.grp{display:flex;align-items:center;gap:8px;min-width:0}
+.grp-div{width:1px;height:20px;background:var(--line);flex:none}
+input[type=text]{height:var(--ctl);padding:0 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);color:var(--ink);font:inherit;font-size:12.5px;outline:none}
+input[type=text]::placeholder{color:var(--ink-faint)}
+:focus-visible{outline:2px solid var(--signal);outline-offset:2px;border-radius:4px}
+#paste{width:300px}
+.srch{display:flex;align-items:center;gap:8px;height:var(--ctl);padding:0 11px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);width:264px}
+.srch svg{width:12px;height:12px;color:var(--ink-faint);flex:none}
+.srch input{border:0;background:transparent;padding:0;flex:1;min-width:0}
+.btn{height:var(--ctl-sm);padding:0 11px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);color:var(--ink-soft);font:inherit;font-size:11.5px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;transition:background .15s var(--ease),color .15s var(--ease),border-color .15s var(--ease)}
+.btn:hover{background:var(--paper-3);color:var(--ink)}
+.btn.solid{height:var(--ctl);padding:0 16px;border-color:var(--ink);background:var(--ink);color:var(--paper);font-size:12.5px;font-weight:500}
+.btn.solid:hover{background:var(--ink-soft);border-color:var(--ink-soft)}
+.viewsw{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.vsw{width:26px;height:22px;border:0;border-radius:6px;background:transparent;color:var(--ink-faint);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.vsw svg{width:12px;height:12px}
+.vsw[aria-pressed=true]{background:color-mix(in srgb,var(--ink) 12%,transparent);color:var(--ink)}
+.gear{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:var(--r);background:transparent;color:var(--ink-faint);cursor:pointer}
+.gear:hover{background:var(--paper-3);color:var(--ink)}
+
+/* 瀑布流 */
+.gallery{padding:14px 26px 60px}
+.masonry{column-count:4;column-gap:18px;max-width:1240px;margin:0 auto}
+@media (max-width:1180px){.masonry{column-count:3}}
+@media (max-width:820px){.masonry{column-count:2}}
+.tile{break-inside:avoid;margin:0 0 18px;cursor:pointer;border-radius:4px}
+/* 卡片构建动画：封面先淡入 → 标题下移淡入 → 元信息最后淡入 */
+.tile .cover{opacity:0;transform:translateY(10px);transition:opacity .45s var(--ease),transform .5s var(--ease)}
+.tile .tt{opacity:0;transform:translateY(10px);transition:opacity .4s var(--ease),transform .4s var(--ease),box-shadow .2s var(--ease)}
+.tile .tm{opacity:0;transition:opacity .4s var(--ease)}
+.tile.in .cover{opacity:1;transform:none}
+.tile.in .tt{opacity:1;transform:none;transition-delay:.12s}
+.tile.in .tm{opacity:1;transition-delay:.24s}
+.tile .cover{position:relative;border-radius:4px;overflow:hidden;background:var(--paper-2)}
+.tile .cover img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s var(--ease)}
+.tile .cover::after{content:"";position:absolute;inset:0;border-radius:4px;box-shadow:inset 0 0 0 1px var(--line);pointer-events:none;transition:box-shadow .2s var(--ease)}
+.tile:hover .cover::after{box-shadow:inset 0 0 0 1px var(--ink-faint)}
+.tile:hover .cover img{transform:scale(1.012)}
+.tile:focus-visible{outline:2px solid var(--signal);outline-offset:3px}
+.tt{margin:8px 0 4px;font-family:var(--serif);font-size:13px;line-height:1.55;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tm{margin:0;display:flex;gap:7px;align-items:center;font-family:var(--mono);font-size:10.5px;color:var(--ink-faint)}
+.tag{font-family:var(--mono);font-size:10px;line-height:16px;padding:0 6px;border-radius:999px;border:1px solid var(--line);color:var(--ink-faint)}
+.tag.ok{border-color:transparent;background:var(--paper-2)}
+.kind{position:absolute;z-index:2;left:8px;bottom:8px;font-family:var(--mono);font-size:9.5px;color:#fff;background:rgba(15,15,17,.55);border-radius:3px;padding:2px 6px;backdrop-filter:blur(4px)}
+
+/* 弹框 */
+.modal{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:26px}
+.modal.open{display:flex}
+.scrim{position:absolute;inset:0;background:rgba(20,18,15,.46);opacity:0;transition:opacity .26s var(--ease)}
+.modal.open .scrim{opacity:1}
+.card{position:relative;width:720px;max-height:min(620px,100%);display:flex;flex-direction:column;background:var(--card);
+  border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden;box-shadow:0 24px 60px -20px rgba(0,0,0,.55);
+  opacity:0;transform:scale(.80);transform-origin:50% 50%;
+  transition:opacity .46s cubic-bezier(.4,0,.6,1),transform .64s cubic-bezier(.25,.1,.25,1)}
+.modal.open .card.shown{opacity:1;transform:none}
+/* 弹框内部再分层：封面先到，正文后到，让人看得见过程 */
+.mcover img{opacity:0;transform:scale(1.05);transition:opacity .38s var(--ease),transform .6s var(--ease)}
+.mbody{opacity:0;transform:translateY(12px);transition:opacity .4s var(--ease),transform .45s var(--ease)}
+.modal.open .card.shown .mcover img{opacity:1;transform:none;transition-delay:.08s}
+.modal.open .card.shown .mbody{opacity:1;transform:none;transition-delay:.18s}
+.mcover{height:168px;flex:none;position:relative;background:var(--paper-2)}
+.mcover img{width:100%;height:100%;object-fit:cover;display:block}
+.mcover .k{position:absolute;left:20px;bottom:14px;font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.55)}
+.mclose{position:absolute;right:12px;top:12px;width:30px;height:30px;border-radius:999px;border:1px solid rgba(255,255,255,.45);background:rgba(20,18,15,.34);color:#fff;cursor:pointer;font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px)}
+.mbody{padding:20px 26px 8px;overflow-y:auto;min-height:0}
+.mtitle{margin:0 0 8px;font-family:var(--serif);font-weight:500;font-size:23px;line-height:1.34;letter-spacing:-.008em;color:var(--ink);text-wrap:pretty}
+.mmeta{margin:0 0 12px;font-family:var(--mono);font-size:11px;color:var(--ink-faint)}
+.mtags{display:flex;gap:6px;margin-bottom:16px}
+.mtags .pill{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;background:var(--paper-2);font-size:11px;color:var(--ink-soft)}
+.mtext p{margin:0 0 .9em;font-family:var(--serif);font-size:15px;line-height:1.85;letter-spacing:.015em;color:var(--body-ink)}
+.mfoot{display:flex;align-items:center;gap:8px;padding:12px 26px;border-top:1px solid var(--line);background:var(--paper-2);flex:none}
+.mfoot .sp{flex:1}
+.hintline{max-width:1240px;margin:0 auto;padding:0 26px;font-size:11.5px;color:var(--ink-faint)}
+@media (prefers-reduced-motion:reduce){
+  .tile{opacity:1;transform:none;transition:none}
+  .card,.scrim{transition:none}
+}
+</style>
+</head>
+<body>
+<header class="head" id="head">
+  <div class="grp">
+    <input id="paste" type="text" placeholder="粘贴链接或整段分享文案，回车收藏" aria-label="粘贴链接">
+    <button class="btn solid">收藏</button>
+  </div>
+  <span class="grp-div"></span>
+  <div class="grp">
+    <div class="srch">
+      <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="5.2" cy="5.2" r="3.4"/><path d="M8 8l2.6 2.6"/></svg>
+      <input type="text" id="q" placeholder="搜标题、作者、正文、标签…" aria-label="搜索">
+    </div>
+    <button class="btn" id="filter" aria-haspopup="menu" aria-expanded="false">全部 ▾</button>
+  </div>
+  <span class="grp-div"></span>
+  <div class="grp">
+    <button class="btn" id="sel">选择</button>
+    <div class="viewsw" role="group" aria-label="视图">
+      <button class="vsw" aria-label="列表视图"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M1 2.5h10M1 6h10M1 9.5h10"/></svg></button>
+      <button class="vsw" aria-pressed="true" aria-label="画廊视图"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1" y="1" width="4" height="4"/><rect x="7" y="1" width="4" height="4"/><rect x="1" y="7" width="4" height="4"/><rect x="7" y="7" width="4" height="4"/></svg></button>
+    </div>
+    <button class="gear" aria-label="设置"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+  </div>
+</header>
+
+<main class="gallery">
+  <div class="masonry" id="wall"></div>
+</main>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle">
+  <div class="scrim" data-close></div>
+  <article class="card">
+    <div class="mcover">
+      <img id="mcover" alt="">
+      <span class="k" id="msrc"></span>
+      <button class="mclose" id="mclose" aria-label="关闭">×</button>
+    </div>
+    <div class="mbody">
+      <h2 class="mtitle" id="mtitle"></h2>
+      <p class="mmeta" id="mmeta"></p>
+      <div class="mtags" id="mtags"></div>
+      <div class="mtext">
+        <p>昨天，Codex 再一次重置了额度，我们的账号从剩余 10% 又回到了剩余 87%。</p>
+        <p>Codex 负责人 Tibo 在 X 发文，有些用户注意到 Codex 中的缓存限制消耗得更快，我们发现根本原因是之前的实现里，缓存命中判定的粒度过粗。</p>
+        <p>把请求按会话切分之后，命中率从 42% 提到了 78%，同样的任务成本下降了一半。做法并不复杂，难的是它和你原本的直觉相反。</p>
+        <p>下面是我这周实测的完整记录，包括失败的那几次。</p>
+      </div>
+    </div>
+    <div class="mfoot">
+      <button class="btn">编辑</button>
+      <span class="sp"></span>
+      <button class="btn solid">同步到 Obsidian</button>
+    </div>
+  </article>
+</div>
+
+<script>
+const TONES = [
+  ['#71767d','#43464b','#9ba1a8'], ['#c9b79c','#7a6a56','#efe4d2'],
+  ['#8f9478','#5f6448','#d8d3bd'], ['#a99a86','#796b58','#e7dfd2'],
+  ['#8a7f8f','#5a5163','#d9d2e0'], ['#7d8a8f','#4e5a5f','#c9d4d8']
+];
+function cover(tone, w, h, seed) {
+  const [a, b, c] = TONES[tone % TONES.length];
+  const r = (n) => Math.abs(Math.sin((seed || 1) * 12.9898 + n * 78.233)) % 1;
+  const cx = w * (0.25 + r(1) * 0.5), cy = h * (0.3 + r(2) * 0.35);
+  const rad = Math.min(w, h) * (0.22 + r(3) * 0.16);
+  const bx = w * (0.1 + r(4) * 0.5);
+  const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='" + w + "' height='" + h + "'>" +
+    "<defs><linearGradient id='g' x1='0' y1='0' x2='.85' y2='1'>" +
+    "<stop offset='0' stop-color='" + a + "'/><stop offset='.55' stop-color='" + b + "'/><stop offset='1' stop-color='" + a + "' stop-opacity='.86'/></linearGradient>" +
+    "<radialGradient id='v' cx='.5' cy='.45' r='.75'><stop offset='.55' stop-color='#000' stop-opacity='0'/><stop offset='1' stop-color='#000' stop-opacity='.16'/></radialGradient></defs>" +
+    "<rect width='" + w + "' height='" + h + "' fill='url(#g)'/>" +
+    "<circle cx='" + cx + "' cy='" + cy + "' r='" + rad + "' fill='" + c + "' opacity='.26'/>" +
+    "<path d='M0 " + h + " L" + bx + " " + (h * .42) + " L" + (w * .95) + " " + h + " Z' fill='" + b + "' opacity='.5'/>" +
+    "<rect width='" + w + "' height='" + h + "' fill='url(#v)'/>" +
+    "</svg>";
+  return "data:image/svg+xml," + encodeURIComponent(svg);
+}
+
+const ITEMS = [
+  { t: "用 Codex 优化网速狂飙 900Mbps？实测之后我发现了新的隐藏玩法", s: "公众号", d: "3 天前", ar: 16/10, tone: 0, tag: "已同步" },
+  { t: "在京都住了七天，我把最值得走的巷子画成了地图", s: "小红书", d: "3 天前", ar: 4/5, tone: 1 },
+  { t: "Magepie 订阅共享思路，理论上可长期白嫖多家供应商模型！", s: "抖音", d: "3 天前", ar: 9/16, tone: 5, video: "视频 · 08:12" },
+  { t: "为什么中文排版里「一」和「－」看起来不一样？", s: "知乎", d: "3 天前", ar: 4/3, tone: 3 },
+  { t: "我的 AI 设计工作流已经离不开 Lovart", s: "公众号", d: "3 天前", ar: 1, tone: 2 },
+  { t: "PixiJS 火了：HTML-in-Canvas 真的落地了！", s: "公众号", d: "4 天前", ar: 3/2, tone: 0 },
+  { t: "3 个实测好用的图文 skill ！", s: "抖音", d: "4 天前", ar: 9/16, tone: 4, video: "视频 · 01:47" },
+  { t: "阿那亚的秋天，适合什么都不做", s: "小红书", d: "4 天前", ar: 4/5, tone: 2 },
+  { t: "把 Obsidian 当第二大脑用了三年，我只留下这五个习惯", s: "知乎", d: "5 天前", ar: 16/10, tone: 4, tag: "已同步" },
+  { t: "咖啡因的半衰期到底有多长：一份能看懂的代谢笔记", s: "公众号", d: "5 天前", ar: 1, tone: 1 },
+  { t: "在小红书做了一年图文，我把封面公式拆成了四步", s: "小红书", d: "6 天前", ar: 3/4, tone: 3 },
+  { t: "为什么你的 AI 助手总是答非所问：上下文窗口的三个误区", s: "公众号", d: "6 天前", ar: 4/5, tone: 5 },
+  { t: "深夜食堂：一个人也要好好吃饭的七道菜", s: "小红书", d: "7 天前", ar: 1, tone: 1 },
+  { t: "从零搭一个本地优先的阅读器，我的技术选型记录", s: "知乎", d: "8 天前", ar: 16/10, tone: 2, tag: "已同步" },
+  { t: "山里的雾散得比想象中快", s: "小红书", d: "8 天前", ar: 3/4, tone: 0 },
+  { t: "一个视频讲完：如何用规则而不是代码扩展抓取", s: "抖音", d: "9 天前", ar: 9/16, tone: 5, video: "视频 · 12:30" },
+  { t: "写长文之前，我会先画一张废纸", s: "公众号", d: "10 天前", ar: 4/3, tone: 4 },
+  { t: "关于「读完就忘」这件事，我试过的三种笨办法", s: "知乎", d: "11 天前", ar: 4/5, tone: 3 }
+];
+
+const wall = document.getElementById('wall');
+wall.innerHTML = ITEMS.map((it, i) => {
+  const w = 480, h = Math.round(w / it.ar);
+  return '<article class="tile" tabindex="0" role="button" data-i="' + i + '" aria-label="打开：' + it.t.replace(/"/g, '') + '">' +
+    '<div class="cover" style="aspect-ratio:' + it.ar + '">' +
+      '<img alt="" loading="lazy" src="' + cover(it.tone, w, h, i + 1) + '">' +
+      (it.video ? '<span class="kind">' + it.video + '</span>' : '') +
+    '</div>' +
+    '<p class="tt">' + it.t + '</p>' +
+    '<p class="tm"><span>' + it.s + '</span><span>' + it.d + '</span>' + (it.tag ? '<span class="tag ok">' + it.tag + '</span>' : '') + '</p>' +
+  '</article>';
+}).join('');
+
+// 滚动渐入
+const io = new IntersectionObserver((es) => {
+  const vis = es.filter((e) => e.isIntersecting);
+  vis.forEach((e, k) => {
+    const el = e.target;
+    const delay = Math.min(k, 6) * 70 + (k > 6 ? 60 : 0);   // 同批 50–150ms 交错
+    setTimeout(() => el.classList.add('in'), delay);
+    io.unobserve(el);
+  });
+}, { rootMargin: '0px 0px -8% 0px', threshold: 0.05 });
+document.querySelectorAll('.tile').forEach((t) => io.observe(t));
+
+// 顶栏滚动效果
+const head = document.getElementById('head');
+const onScroll = () => head.classList.toggle('scrolled', window.scrollY > 6);
+window.addEventListener('scroll', onScroll, { passive: true });
+onScroll();
+
+// 弹框
+const modal = document.getElementById('modal'), mcover = document.getElementById('mcover');
+let lastFocus = null, closeTimer = 0;
+function openModal(tile) {
+  const i = Number(tile.dataset.i);
+  const it = ITEMS[i];
+  lastFocus = tile;
+  document.getElementById('msrc').textContent = it.s + ' · ' + it.d;
+  document.getElementById('mtitle').textContent = it.t;
+  document.getElementById('mmeta').textContent = '2026-05-25 · 1,842 字 · 21 张图 · 2 条标注';
+  document.getElementById('mtags').innerHTML = '<span class="pill">#收藏</span><span class="pill">#' + it.s + '</span>';
+  mcover.src = cover(it.tone, 1440, 400, i + 1);
+
+  clearTimeout(closeTimer);
+  modal.classList.add('open');
+  const mcard = modal.querySelector('.card');
+  mcard.classList.remove('shown');
+  // 从被点的那张卡的位置长出来：先按未变换的盒子量一次
+  mcard.style.transition = 'none';
+  mcard.style.transform = 'none';
+  void mcard.offsetWidth;
+  const tr = tile.getBoundingClientRect();
+  const cr = mcard.getBoundingClientRect();
+  mcard.style.transformOrigin = (tr.left + tr.width / 2 - cr.left) + 'px ' + (tr.top + tr.height / 2 - cr.top) + 'px';
+  mcard.style.transform = '';
+  void mcard.offsetWidth;
+  mcard.style.transition = '';
+  document.body.style.overflow = 'hidden';
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    mcard.classList.add('shown');
+    document.getElementById('mclose').focus({ preventScroll: true });
+  }));
+}
+function closeModal() {
+  const mcard = modal.querySelector('.card');
+  mcard.style.transition = 'opacity .3s var(--ease),transform .42s cubic-bezier(.4,0,.7,0)';
+  mcard.classList.remove('shown');
+  document.body.style.overflow = '';
+  if (lastFocus) lastFocus.focus({ preventScroll: true });
+  clearTimeout(closeTimer);
+  closeTimer = setTimeout(() => modal.classList.remove('open'), 440);
+}
+
+wall.addEventListener('click', (e) => {
+  const t = e.target.closest('.tile');
+  if (t) openModal(t);
+});
+wall.addEventListener('keydown', (e) => {
+  const t = e.target.closest('.tile');
+  if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openModal(t); }
+});
+document.getElementById('mclose').addEventListener('click', closeModal);
+modal.addEventListener('click', (e) => { if (e.target.dataset.close !== undefined) closeModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modal.classList.contains('open')) closeModal(); });
+
+// 筛选按钮只做视觉反馈（原型不接数据）
+const f = document.getElementById('filter');
+f.addEventListener('click', () => {
+  const open = f.getAttribute('aria-expanded') === 'true';
+  f.setAttribute('aria-expanded', String(!open));
+  f.textContent = open ? '全部 ▾' : '未读 ▾';
+});
+</script>
+</body>
+</html>
