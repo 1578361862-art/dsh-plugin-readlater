@@ -27,20 +27,22 @@ const Mini = {
   },
   useState(init) {
     const i = Mini.__hookIndex = (Mini.__hookIndex || 0) + 1;
-    // Main 的 hook 顺序：1 items · 2 active · 5 selected · 12 jobs · 13 jobStats
-    //                   16 editing · 17 draft。改了 Main 的 useState 顺序要同步这里。
+    // Main 的 hook 顺序（v1.1 #19 起 searchOpen 插在 filter 之后，其后全部 +1）：
+    // 1 items · 2 active · 5 searchOpen(不喂) · 6 selected · 13 jobs · 14 jobStats
+    // 15 openJobs · 16 toast · 17 editing · 18 draft · 23 selMode · 24 settings · 25 openSettings
+    // 改了 Main 的 useState 顺序要同步这里。
     if (SEED && i === 1) return [SEED.items, () => {}];
     if (SEED && i === 2) return [SEED.active, () => {}];
-    if (SEED && i === 5 && SEED.selected) return [new Set(SEED.selected), () => {}];
-    if (SEED && i === 12 && SEED.jobs) return [SEED.jobs, () => {}];
-    if (SEED && i === 13 && SEED.jobStats) return [SEED.jobStats, () => {}];
-    if (SEED && i === 14 && SEED.openJobs) return [true, () => {}];
-    if (SEED && i === 15 && SEED.toast) return [SEED.toast, () => {}];
-    if (SEED && i === 16 && SEED.editing) return [SEED.editing, () => {}];
-    if (SEED && i === 17 && SEED.draft) return [SEED.draft, () => {}];
-    if (SEED && i === 22 && SEED.selMode) return [true, () => {}];
-    if (SEED && i === 23 && SEED.settings) return [SEED.settings, () => {}];
-    if (SEED && i === 24 && SEED.openSettings) return [true, () => {}];
+    if (SEED && i === 6 && SEED.selected) return [new Set(SEED.selected), () => {}];
+    if (SEED && i === 13 && SEED.jobs) return [SEED.jobs, () => {}];
+    if (SEED && i === 14 && SEED.jobStats) return [SEED.jobStats, () => {}];
+    if (SEED && i === 15 && SEED.openJobs) return [true, () => {}];
+    if (SEED && i === 16 && SEED.toast) return [SEED.toast, () => {}];
+    if (SEED && i === 17 && SEED.editing) return [SEED.editing, () => {}];
+    if (SEED && i === 18 && SEED.draft) return [SEED.draft, () => {}];
+    if (SEED && i === 23 && SEED.selMode) return [true, () => {}];
+    if (SEED && i === 24 && SEED.settings) return [SEED.settings, () => {}];
+    if (SEED && i === 25 && SEED.openSettings) return [true, () => {}];
     const v = typeof init === 'function' ? init() : init;
     return [v, () => {}];
   },
