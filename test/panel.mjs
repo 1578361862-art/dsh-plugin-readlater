@@ -70,6 +70,7 @@ const fixtureDir = path.join(process.env.HOME, 'Work/dsh/default-workspace/.tmp/
 const fixtureHas = fs.existsSync(path.join(fixtureDir, 'note.json'));
 
 const MODE = process.env.PREVIEW || 'read';
+const THEME = process.env.THEME || 'light'; // light | dark
 const BATCH = MODE === 'select';
 const EDIT = MODE === 'edit';
 const SEED = {
@@ -91,6 +92,7 @@ const SEED = {
   },
   openSettings: MODE === 'settings',
   toast: MODE === 'toast' ? { title: '已收藏 · 用 Codex 优化网速狂飙 900Mbps…' } : null,
+  listMode: MODE === 'day' ? 'day' : 'list',
   editing: EDIT ? 'xhs-6aed25de000000000900f771' : null,
   draft: EDIT
     ? {
@@ -105,7 +107,7 @@ const SEED = {
       }
     : null,
   selected: BATCH ? ['xhs-6aed25de000000000900f771', 'xhs-demo2'] : undefined,
-  items: [
+  items: MODE === 'empty' ? [] : [
     { slug: 'xhs-6aed25de000000000900f771', title: '两个颜色，把照片印成海报', author: '羔羊',
       saved: new Date(Date.now() - 3600e3).toISOString(), layout: 'gallery', platformLabel: '小红书',
       mediaBytes: 4192680, assetCount: 9, projectedAt: null, thumb: 'img-01.webp',
@@ -224,7 +226,8 @@ const withLocal = (h) => h
   .replace(/src="\/readlater\/api\/asset\/xhs-6aed25de000000000900f771\/img-01\.webp"/,
            `src="file://${path.join(previewRoot, SEED.active, 'assets', 'img-01.webp')}"`);
 
-const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+const themeAttr = THEME === 'dark' ? ' data-theme="dark"' : '';
+const html = `<!doctype html><html lang="zh-CN"${themeAttr}><head><meta charset="utf-8">
 <style>
 html,body{margin:0;height:100%;font-family:-apple-system,"PingFang SC",sans-serif}
 body{background:#f7f5f1}
@@ -236,7 +239,39 @@ ${css}
 
 const outDir = path.resolve(repo, '../.tmp/readlater-preview');
 fs.mkdirSync(outDir, { recursive: true });
-const name = `panel-${MODE}.html`;
+const name = `panel-${MODE}${THEME === 'dark' ? '-dark' : ''}.html`;
 fs.writeFileSync(path.join(outDir, name), html, 'utf8');
 console.log(`面板预览：${outDir}/${name}`);
 console.log(`节点数：${(html.match(/<[a-z]+/g) || []).length}`);
+
+/* ---------- --all：一次渲染全部状态 ---------- */
+if (process.argv.includes('--all')) {
+  const { spawnSync } = await import('node:child_process');
+  const STATES = [
+    ['read', 'light', '阅读 · 日'],
+    ['read', 'dark', '阅读 · 夜'],
+    ['day', 'light', '按天 · 日'],
+    ['sel', 'light', '选择模式'],
+    ['empty', 'light', '空库'],
+    ['settings', 'light', '设置'],
+    ['jobs', 'light', '任务弹层'],
+  ];
+  const rows = [];
+  for (const [mode, theme, label] of STATES) {
+    const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url)], {
+      env: { ...process.env, PREVIEW: mode, THEME: theme }, encoding: 'utf8',
+    });
+    const name = `panel-${mode}${theme === 'dark' ? '-dark' : ''}.html`;
+    if (r.status !== 0) { console.error(`✗ ${name}: ${r.stderr.slice(0, 200)}`); continue; }
+    rows.push(`<li><b>${label}</b> · ${name}</li>`);
+    console.log(`✓ ${label} → ${name}`);
+  }
+  const index = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>稍后阅读 · 预览索引</title>
+<style>body{font:14px/1.7 -apple-system,"PingFang SC",sans-serif;margin:32px;background:#faf6ee;color:#1b1813}
+li{margin:6px 0}b{font-weight:600}code{font-family:ui-monospace,monospace;color:#6a6153}</style></head><body>
+<h1>稍后阅读 · 面板预览索引</h1><p>用 PREVIEW / THEME 环境变量单独渲染：<code>PREVIEW=day THEME=dark node test/panel.mjs</code></p><ul>
+  ${rows.join("")}</ul></body></html>`;
+  fs.writeFileSync(path.join(outDir, 'index.html'), index, 'utf8');
+  console.log(`
+索引：${outDir}/index.html`);
+}
