@@ -26,26 +26,10 @@ const Mini = {
     return { type, props: p };
   },
   useState(init) {
-    const i = Mini.__hookIndex = (Mini.__hookIndex || 0) + 1;
-    // Main 的 useState 顺序（v1.1 现状，改 Main 必须同步这里）：
-    // 1 items · 2 view · 3 listMode · 4 active · 5 q · 6 filter · 7 searchOpen · 8 selected
-    // 9 video · 10 text · 11 busy · 12 err · 13 info · 14 syncing · 15 jobs · 16 jobStats
-    // 17 openJobs · 18 toast · 19 editing · 20 draft · 21 saving · 22 queue · 23 root · 24 cool
-    // 25 selMode · 26 settings · 27 openSettings · 28 vaultDraft
-    if (SEED && i === 1) return [SEED.items, () => {}];
-    if (SEED && i === 2 && SEED.view) return [SEED.view, () => {}];
-    if (SEED && i === 3 && SEED.listMode) return [SEED.listMode, () => {}];
-    if (SEED && i === 4) return [SEED.active, () => {}];
-    if (SEED && i === 8 && SEED.selected) return [new Set(SEED.selected), () => {}];
-    if (SEED && i === 15 && SEED.jobs) return [SEED.jobs, () => {}];
-    if (SEED && i === 16 && SEED.jobStats) return [SEED.jobStats, () => {}];
-    if (SEED && i === 17 && SEED.openJobs) return [true, () => {}];
-    if (SEED && i === 18 && SEED.toast) return [SEED.toast, () => {}];
-    if (SEED && i === 19 && SEED.editing) return [SEED.editing, () => {}];
-    if (SEED && i === 20 && SEED.draft) return [SEED.draft, () => {}];
-    if (SEED && i === 25 && SEED.selMode) return [true, () => {}];
-    if (SEED && i === 26 && SEED.settings) return [SEED.settings, () => {}];
-    if (SEED && i === 27 && SEED.openSettings) return [true, () => {}];
+    // 只对 useState 计数：与 useEffect/useCallback/useRef 解耦，
+    // 否则映射表会随「多加一个 useEffect」而整体错位（此前反复错位就是这么来的）
+    const i = Mini.__stateIndex = (Mini.__stateIndex || 0) + 1;
+    Mini.__hookIndex = (Mini.__hookIndex || 0) + 1;
     // Reader 的标注三连（annotCount / annotOpen / annotItems）——按「当前组件内序号」喂，Reader 每次渲染都从 1 重数
 
     // 预览 confirm 态：useConfirm 的 state 初值是 null，这里替换成打开态（resolve 用空函数）
@@ -99,7 +83,7 @@ const SEED = {
   },
   openSettings: MODE === 'settings',
   toast: MODE === 'toast' ? { title: '已收藏 · 用 Codex 优化网速狂飙 900Mbps…' } : null,
-  listMode: MODE === 'day' ? 'day' : 'list',
+  listMode: MODE === 'day' ? 'day' : MODE === 'gallery' ? 'gallery' : 'list',
   confirm: MODE === 'confirm' ? { title: '删除《两个颜色，把照片印成海报》？', body: '本地图片会一起删掉。这篇已同步到 Obsidian，那边也会一起撤下。', okText: '删除', danger: true } : null,
   anno: MODE === 'annot' ? [
     { id: 'a1', quote: '把一张彩色风景照，压成只有纸和墨两个颜色', note: '这句话是整篇的题眼：减法比加法难。', orphaned: false },
@@ -232,7 +216,8 @@ function render(node) {
 
 globalThis.SEED_ANNOT = SEED.anno || undefined;
 Mini.__hookIndex = 0;
-const tree = Main({});
+Mini.__stateIndex = 0;
+const tree = Main({ seed: SEED });
 const css = mod.__test__?.CSS || '';
 const viewFile = path.join(previewRoot, SEED.active, 'content.html');
 const withLocal = (h) => h
@@ -270,6 +255,7 @@ if (process.argv.includes('--all')) {
     ['settings', 'light', '设置'],
     ['jobs', 'light', '任务弹层'],
     ['confirm', 'light', '确认框'],
+    ['gallery', 'light', '画廊'],
   ];
   const rows = [];
   for (const [mode, theme, label] of STATES) {
