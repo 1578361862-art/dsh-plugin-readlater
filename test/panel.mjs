@@ -27,22 +27,25 @@ const Mini = {
   },
   useState(init) {
     const i = Mini.__hookIndex = (Mini.__hookIndex || 0) + 1;
-    // Main 的 hook 顺序（v1.1 #19 起 searchOpen 插在 filter 之后，其后全部 +1）：
-    // 1 items · 2 active · 5 searchOpen(不喂) · 6 selected · 13 jobs · 14 jobStats
-    // 15 openJobs · 16 toast · 17 editing · 18 draft · 23 selMode · 24 settings · 25 openSettings
-    // 改了 Main 的 useState 顺序要同步这里。
+    // Main 的 useState 顺序（v1.1 现状，改 Main 必须同步这里）：
+    // 1 items · 2 view · 3 listMode · 4 active · 5 q · 6 filter · 7 searchOpen · 8 selected
+    // 9 video · 10 text · 11 busy · 12 err · 13 info · 14 syncing · 15 jobs · 16 jobStats
+    // 17 openJobs · 18 toast · 19 editing · 20 draft · 21 saving · 22 queue · 23 root · 24 cool
+    // 25 selMode · 26 settings · 27 openSettings · 28 vaultDraft
     if (SEED && i === 1) return [SEED.items, () => {}];
-    if (SEED && i === 2) return [SEED.active, () => {}];
-    if (SEED && i === 6 && SEED.selected) return [new Set(SEED.selected), () => {}];
-    if (SEED && i === 13 && SEED.jobs) return [SEED.jobs, () => {}];
-    if (SEED && i === 14 && SEED.jobStats) return [SEED.jobStats, () => {}];
-    if (SEED && i === 15 && SEED.openJobs) return [true, () => {}];
-    if (SEED && i === 16 && SEED.toast) return [SEED.toast, () => {}];
-    if (SEED && i === 17 && SEED.editing) return [SEED.editing, () => {}];
-    if (SEED && i === 18 && SEED.draft) return [SEED.draft, () => {}];
-    if (SEED && i === 23 && SEED.selMode) return [true, () => {}];
-    if (SEED && i === 24 && SEED.settings) return [SEED.settings, () => {}];
-    if (SEED && i === 25 && SEED.openSettings) return [true, () => {}];
+    if (SEED && i === 2 && SEED.view) return [SEED.view, () => {}];
+    if (SEED && i === 3 && SEED.listMode) return [SEED.listMode, () => {}];
+    if (SEED && i === 4) return [SEED.active, () => {}];
+    if (SEED && i === 8 && SEED.selected) return [new Set(SEED.selected), () => {}];
+    if (SEED && i === 15 && SEED.jobs) return [SEED.jobs, () => {}];
+    if (SEED && i === 16 && SEED.jobStats) return [SEED.jobStats, () => {}];
+    if (SEED && i === 17 && SEED.openJobs) return [true, () => {}];
+    if (SEED && i === 18 && SEED.toast) return [SEED.toast, () => {}];
+    if (SEED && i === 19 && SEED.editing) return [SEED.editing, () => {}];
+    if (SEED && i === 20 && SEED.draft) return [SEED.draft, () => {}];
+    if (SEED && i === 25 && SEED.selMode) return [true, () => {}];
+    if (SEED && i === 26 && SEED.settings) return [SEED.settings, () => {}];
+    if (SEED && i === 27 && SEED.openSettings) return [true, () => {}];
     const v = typeof init === 'function' ? init() : init;
     return [v, () => {}];
   },
@@ -53,6 +56,8 @@ const Mini = {
   useCallback(fn) {
     return fn;
   },
+  // client.js 用 h(React.Fragment, {key}, ...) 包分组；缺了 render() 会整块返回空串
+  Fragment: '__fragment__',
   useMemo(fn) {
     return fn();
   },
@@ -105,6 +110,12 @@ const SEED = {
       saved: new Date(Date.now() - 3600e3).toISOString(), layout: 'gallery', platformLabel: '小红书',
       mediaBytes: 4192680, assetCount: 9, projectedAt: null, thumb: 'img-01.webp',
       tags: ['半调网屏', '印刷', '海报设计'] },
+    { slug: 'wechat-demo1', title: 'Codex 负责人回应缓存问题', author: '发现明日产品',
+      saved: new Date(Date.now() - 5 * 3600e3).toISOString(), layout: 'article', platform: 'wechat', platformLabel: '微信公众号',
+      mediaBytes: 0, assetCount: 0, projectedAt: null, tags: ['Codex'] },
+    { slug: 'zhihu-demo1', title: '有什么 vibecoding 神器？', author: '快乐王子',
+      saved: new Date(Date.now() - 8 * 3600e3).toISOString(), layout: 'article', platform: 'zhihu', platformLabel: '知乎',
+      mediaBytes: 0, assetCount: 0, projectedAt: null, tags: ['vibecoding'] },
     { slug: 'xhs-demo2', title: 'AI 生成的版式，为什么一眼假', author: '设计杂货铺',
       saved: new Date(Date.now() - 30 * 3600e3).toISOString(), layout: 'gallery', platformLabel: '小红书',
       mediaBytes: 1820000, assetCount: 6, projectedAt: new Date().toISOString(), thumb: null },
@@ -176,6 +187,7 @@ function render(node) {
   if (!node || !node.type) return '';
   const { type, props } = node;
 
+  if (type === '__fragment__') return render(props.children);
   if (typeof type === 'function') {
     // 组件：直接调用（hooks 已被替换成无副作用的桩）
     return render(type(props));
