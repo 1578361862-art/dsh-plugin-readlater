@@ -46,6 +46,8 @@ const Mini = {
     if (SEED && i === 25 && SEED.selMode) return [true, () => {}];
     if (SEED && i === 26 && SEED.settings) return [SEED.settings, () => {}];
     if (SEED && i === 27 && SEED.openSettings) return [true, () => {}];
+    // Reader 的标注三连（annotCount / annotOpen / annotItems）——按「当前组件内序号」喂，Reader 每次渲染都从 1 重数
+
     const v = typeof init === 'function' ? init() : init;
     return [v, () => {}];
   },
@@ -93,6 +95,11 @@ const SEED = {
   openSettings: MODE === 'settings',
   toast: MODE === 'toast' ? { title: '已收藏 · 用 Codex 优化网速狂飙 900Mbps…' } : null,
   listMode: MODE === 'day' ? 'day' : 'list',
+  anno: MODE === 'annot' ? [
+    { id: 'a1', quote: '把一张彩色风景照，压成只有纸和墨两个颜色', note: '这句话是整篇的题眼：减法比加法难。', orphaned: false },
+    { id: 'a2', quote: '靠一张固定网格上的小圆点说话', note: '', orphaned: false },
+    { id: 'a3', quote: '旧版的一句引言（正文改过了）', note: '留个记录', orphaned: true },
+  ] : null,
   editing: EDIT ? 'xhs-6aed25de000000000900f771' : null,
   draft: EDIT
     ? {
@@ -217,6 +224,7 @@ function render(node) {
   return `<${type}${a}>${render(children)}</${type}>`;
 }
 
+globalThis.SEED_ANNOT = SEED.anno || undefined;
 Mini.__hookIndex = 0;
 const tree = Main({});
 const css = mod.__test__?.CSS || '';
