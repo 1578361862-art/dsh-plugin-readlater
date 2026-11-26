@@ -71,5 +71,9 @@
     "linkedom": "^0.18.15",
     "turndown": "^7.2.5",
     "turndown-plugin-gfm": "^1.0.2"
+  },
+  "scripts": {
+    "check:rules": "node scripts/rules-check.mjs",
+    "check:rules:write": "node scripts/rules-check.mjs --write"
   }
 }
