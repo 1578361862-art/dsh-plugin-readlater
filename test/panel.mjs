@@ -32,11 +32,8 @@ const Mini = {
     Mini.__hookIndex = (Mini.__hookIndex || 0) + 1;
     // Reader 的标注三连（annotCount / annotOpen / annotItems）——按「当前组件内序号」喂，Reader 每次渲染都从 1 重数
 
-    // 预览 confirm 态：useConfirm 的 state 初值是 null，这里替换成打开态（resolve 用空函数）
-    if (SEED && SEED.confirm && init === null && !Mini.__confirmSeeded) {
-      Mini.__confirmSeeded = true;
-      return [SEED.confirm, () => {}];
-    }
+    // 确认框不再在这里猜：useConfirm 自己读 globalThis.SEED_CONFIRM
+    // （靠 init===null 猜位置会猜到 active，之前确认框预览一直是空的）
     const v = typeof init === 'function' ? init() : init;
     return [v, () => {}];
   },
@@ -84,7 +81,17 @@ const SEED = {
   openSettings: MODE === 'settings',
   toast: MODE === 'toast' ? { title: '已收藏 · 用 Codex 优化网速狂飙 900Mbps…' } : null,
   listMode: MODE === 'day' ? 'day' : MODE === 'gallery' || MODE === 'gallery-sel' ? 'gallery' : 'list',
-  confirm: MODE === 'confirm' ? { title: '删除《两个颜色，把照片印成海报》？', body: '本地图片会一起删掉。这篇已同步到 Obsidian，那边也会一起撤下。', okText: '删除', danger: true } : null,
+  confirm: MODE === 'confirm'
+    ? { title: '删除《两个颜色，把照片印成海报》？', body: '本地图片会一起删掉。这篇已同步到 Obsidian，那边也会一起撤下。', okText: '删除', danger: true }
+    // DEV-20：重新解析的确认框——两段话要说清「编辑会丢」与「高亮批注会失去位置」
+    : MODE === 'confirm-refresh'
+      ? {
+          title: '重新解析这一篇？',
+          body: '你编辑过的正文会被原文覆盖，改动不会保留。\n\n这篇的 3 条高亮与批注会失去位置（引文会保留在标注列表里，需要重新核对）。',
+          okText: '覆盖编辑',
+          danger: true,
+        }
+      : null,
   anno: MODE === 'annot' ? [
     { id: 'a1', quote: '把一张彩色风景照，压成只有纸和墨两个颜色', note: '这句话是整篇的题眼：减法比加法难。', orphaned: false },
     { id: 'a2', quote: '靠一张固定网格上的小圆点说话', note: '', orphaned: false },
@@ -230,6 +237,7 @@ function render(node) {
 }
 
 globalThis.SEED_ANNOT = SEED.anno || undefined;
+globalThis.SEED_CONFIRM = SEED.confirm || undefined;
 // 弹框预览：把某条塞进 modalItem（CardModal 才会渲染）
 // 弹框预览的正文与批注（静态页面没有服务端，拿不到 /doc 与 /annotations）
 // 弹框预览的正文：用服务端渲染后的 HTML 形态（含高亮 mark 与上标序号）
@@ -295,6 +303,7 @@ if (process.argv.includes('--all')) {
     ['gallery', 'light', '画廊'],
     ['modal', 'light', '卡片弹框'],
     ['gallery-sel', 'light', '画廊 · 选择'],
+    ['confirm-refresh', 'light', '确认 · 重新解析'],
   ];
   const rows = [];
   for (const [mode, theme, label] of STATES) {

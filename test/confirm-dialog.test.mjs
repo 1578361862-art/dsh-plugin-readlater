@@ -24,7 +24,8 @@ test('每个 ask 调用都写了 title（写明丢什么的前提）', async () 
   const src = await read();
   // 先剥掉注释，避免把文档里的用法示例当成真实调用
   const code = src.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
-  const asks = code.match(/await ask\(\{[\s\S]{0,200}?\}\)/g) || [];
+  // 200 太窄：DEV-20 的确认框带多段文案（数组拼 body），整个调用超过 200 字符
+  const asks = code.match(/await ask\(\{[\s\S]{0,600}?\}\)/g) || [];
   assert.ok(asks.length >= 5, 'ask 调用数不足：' + asks.length);
   for (const a of asks) assert.ok(/title:/.test(a), 'ask 缺 title：' + a.slice(0, 60));
 });
