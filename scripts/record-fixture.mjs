@@ -79,6 +79,23 @@ if (!html || html.length < 500) {
   process.exit(1);
 }
 
+// 风控/验证码页长得像正常 HTML，但存下来当 fixture 会让自检拿错误页做判断，
+// 比没有 fixture 更糟——它会「通过」得毫无意义，或者失败得莫名其妙。一律拒存。
+const BLOCKED = [
+  { re: /error_code=300012|error_code=300031/, why: '小红书风控（当前网络存在风险 / 笔记不可见）' },
+  { re: /fe-verify-box|验证码|安全验证|环境异常/, why: '验证码或安全验证拦截' },
+  { re: /website-login\/error|请切换可靠网络/, why: '被重定向到登录/错误页' },
+  { re: /环境异常|完成验证后即可继续访问/, why: '需要人工验证' },
+];
+for (const b of BLOCKED) {
+  if (b.re.test(html)) {
+    console.error('✗ 抓到的是拦截页，不是文章正文：' + b.why);
+    console.error('  最终地址 ' + redactUrl(finalUrl));
+    console.error('  没保存。换一条分享链接，或在能正常打开该站的网络下重试。');
+    process.exit(1);
+  }
+}
+
 const dir = join(fixtureDir, ruleId);
 await mkdir(dir, { recursive: true });
 const file = join(dir, index + '.html');

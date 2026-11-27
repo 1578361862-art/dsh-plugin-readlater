@@ -172,3 +172,22 @@ test('规则 samples 随包（离线自检的前提）', async () => {
     assert.ok(Array.isArray(rule.samples) && rule.samples.length, rule.id + ' 缺 samples');
   }
 });
+
+test('redactUrl：嵌套 URL 里的 token 也要抹（redirectPath 场景）', () => {
+  const u = 'https://www.xiaohongshu.com/website-login/error?redirectPath=' +
+    encodeURIComponent('https://www.xiaohongshu.com/explore/abc?xsec_token=SECRET123') + '&error_code=300012';
+  const r = redactUrl(u);
+  assert.ok(!r.includes('SECRET123'), '嵌套层里的 token 漏了：' + r);
+  assert.ok(/error_code=300012/.test(r), '其余参数要留着');
+});
+
+test('hasSecret：能识别 URL 编码过的 token', () => {
+  const encoded = 'redirectPath=' + encodeURIComponent('https://x.com/a?xsec_token=ABCDEF123456');
+  assert.equal(hasSecret(encoded), true, '编码形态的 token 必须被认出来');
+});
+
+test('hasSecret：同一文本里多个 key，只要有一个没脱敏就算泄漏', () => {
+  assert.equal(hasSecret('token=REDACTED&xsec_token=REALSECRET'), true);
+  assert.equal(hasSecret('token=REDACTED&xsec_token=REDACTED'), false);
+});
+
