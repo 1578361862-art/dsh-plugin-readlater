@@ -49,12 +49,24 @@ let finalUrl = urlArg;
 
 try {
   const { withSession } = await import('../lib/browser.js');
-  html = await withSession({}, async (page) => {
-    await page.goto(urlArg, { waitUntil: 'domcontentloaded', timeout: 45000 });
+  // 用的是自研 CDP 会话（open/dom/url），不是 Playwright，所以没有 goto/content
+  html = await withSession({}, async (session) => {
+    await session.open(urlArg);
     // 等重定向落定与首屏内容出来：短链跳到长链需要时间，懒加载图片同理
     await new Promise((r) => setTimeout(r, waitMs));
-    try { finalUrl = page.url() || urlArg; } catch { /* 取不到就用原地址 */ }
-    return page.content();
+    try {
+      await session.waitFor('document.body && document.body.innerText.length > 200', { timeoutMs: 15000 });
+    } catch {
+      /* 等不到内容也先把拿到的存下来，交给后面的长度检查判断 */
+    }
+    try {
+      finalUrl = (await session.url()) || urlArg;
+    } catch {
+      /* 取不到就用原地址 */
+    }
+    // 不用 session.dom()：整页 outerHTML 在这个公众号页面上大到求值超时，
+    // 而且规则只关心 body 里的内容，head 的脚本与样式没必要存
+    return session.evaluate('document.body ? document.body.outerHTML : ""');
   });
 } catch (err) {
   console.error('抓取失败：' + String((err && err.message) || err));
