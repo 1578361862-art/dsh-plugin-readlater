@@ -80,7 +80,11 @@ test('reanchor：没有标注的条目返回全零，不报错', async (t) => {
   const dir = await mk(t);
   const a = createAnnotations({ root: dir });
   const out = await a.reanchor('nope', '随便一段话。');
-  assert.deepEqual({ ...out }, { total: 0, moved: 0, orphaned: 0 });
+  assert.equal(out.total, 0);
+  assert.equal(out.moved, 0);
+  assert.equal(out.orphaned, 0);
+  assert.equal(out.restored, 0);
+  assert.equal(out.crossRevision, 0);
 });
 
 test('reanchor：已经错位的标注，正文改回来后能恢复', async (t) => {
