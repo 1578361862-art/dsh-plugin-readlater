@@ -25,6 +25,14 @@ const outFile = join(root, 'data', 'rules-check.json');
 const live = process.argv.includes('--live');
 const write = process.argv.includes('--write');
 const strict = process.argv.includes('--strict');
+// 可只检查指定站点：node scripts/rules-check.mjs wechat [xhs ...]
+const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const RULES = only.length ? BUILTIN_RULES.filter((r) => only.includes(r.id)) : BUILTIN_RULES;
+if (only.length && !RULES.length) {
+  console.error('没有匹配的规则：' + only.join(', '));
+  console.error('可选：' + BUILTIN_RULES.map((r) => r.id).join(', '));
+  process.exit(2);
+}
 
 /** 从 fixtures/rules/<id>/ 里按顺序读样本；没有就返回 null。 */
 async function loadFixture(rule, sample) {
@@ -47,9 +55,9 @@ async function loadLive(sample) {
   });
 }
 
-const report = await checkRules(BUILTIN_RULES, {
+const report = await checkRules(RULES, {
   loadHtml: async (sample) => {
-    const rule = BUILTIN_RULES.find((r) => (r.samples || []).includes(sample));
+    const rule = RULES.find((r) => (r.samples || []).includes(sample));
     if (!rule) return null;
     if (live) {
       try { return await loadLive(sample); } catch { return null; }
@@ -59,7 +67,7 @@ const report = await checkRules(BUILTIN_RULES, {
 });
 
 const mark = { passed: '✓', failed: '✗', skipped: '·' };
-for (const rule of BUILTIN_RULES) {
+for (const rule of RULES) {
   const r = report.byId.get(rule.id);
   const label = r.status === 'failed' && strict ? 'failed(strict)' : r.status;
   console.log(mark[r.status] + ' ' + rule.id + '（' + rule.label + '）→ ' + label);

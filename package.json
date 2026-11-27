@@ -76,6 +76,7 @@
     "check:rules": "node scripts/rules-check.mjs",
     "check:rules:write": "node scripts/rules-check.mjs --write",
     "test": "node --test --test-concurrency=1 test/*.mjs",
-    "check:release": "node scripts/prepublish.mjs --pack"
+    "check:release": "node scripts/prepublish.mjs --pack",
+    "record:fixture": "node scripts/record-fixture.mjs"
   }
 }
