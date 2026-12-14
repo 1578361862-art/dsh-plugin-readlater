@@ -25,11 +25,17 @@ for (let i = 0; i < 3; i += 1) {
 }
 
 let handler = null;
+const llmCalls = [];
 const good = JSON.stringify({ subject: 'S', gist: 'G', category: '效率工具', suggestedAction: 'read', confidence: 0.9 });
 const ctx = {
   effect(fn) { fn(); },
   webServer: { register({ handler: h }) { handler = h; return () => {}; } },
-  llm: { stream() { return (async function* () {
+  get(key) {
+    if (key === 'llm') return this.llm;
+    if (key === 'agentDefaultModel') return { currentSelection: () => ({ provider: 'test-provider', model: 'test-model' }) };
+    return undefined;
+  },
+  llm: { stream(request) { llmCalls.push(request); return (async function* () {
     yield { type: 'block-end', index: 0, block: { type: 'text', text: good } };
     yield { type: 'usage', usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 } };
     yield { type: 'finish', reason: { kind: 'stop' } };
@@ -60,6 +66,9 @@ test('POST /digests 全生命周期：created → completed，analysis 落盘，
   const fin = await call('/digests/' + taskId);
   assert.equal(fin.json.task.status, 'completed', '假 llm 下应 completed');
   assert.equal(fin.json.task.batches.every((b) => b.state === 'done'), true);
+  assert.ok(llmCalls.length > 0, '默认模型路由应用于摘要分析');
+  assert.equal(llmCalls[0].provider, 'test-provider');
+  assert.equal(llmCalls[0].model, 'test-model');
   const files = fs.readdirSync(path.join(tmpRoot, 'analysis'));
   assert.ok(files.length >= 3, 'analysis 已生成 ' + files.length);
   const list = await call('/digests');
